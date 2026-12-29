@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "Tea": {
+      "title": "ProtocolRecipe",
+      "description": "An official recipe or habit extracted strictly from the Vida Sin Várices reference document (Recipes 01–30).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipeNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 8
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "Teas and Infusions",
+            "Juices and Shots",
+            "Baths and Soaks",
+            "Homemade Gels and Balms",
+            "Foods and Functional Recipes",
+            "Self-Massage and Exercises"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "isOfficial": {
+          "type": "boolean"
+        },
+        "caffeineStatus": {
+          "type": "string",
+          "enum": ["Caffeine-free", "Contains caffeine", "Not specified"]
+        },
+        "preparationTime": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "waterQuantity": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "brewingTime": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "recommendedUse": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "whyIncluded": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "caution": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "sourcePageRange": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Exact ingredient lines from the source PDF (max 15 items)."
+        }
+      },
+      "required": [
+        "id",
+        "recipeNumber",
+        "name",
+        "category",
+        "isOfficial",
+        "caffeineStatus",
+        "method"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, personal targets, and favourite protocol recipes.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "dailyTarget": {
+          "type": "number",
+          "description": "Personal daily cup target (1 to 20)."
+        },
+        "favoriteTeaIds": {
+          "type": "array",
+          "description": "List of favourited official recipe IDs (max 40 items)."
+        },
+        "protocolStartDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "dailyTarget",
+        "favoriteTeaIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeaLog": {
+      "title": "TeaLog",
+      "description": "Individual tea or recipe preparation and consumption log recorded by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teaName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isOtherTea": {
+          "type": "boolean"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "cups": {
+          "type": "number",
+          "description": "Number of cups or servings (0.5 to 20)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["prepared", "consumed"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "teaId",
+        "teaName",
+        "isOtherTea",
+        "category",
+        "date",
+        "time",
+        "cups",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeaRoutine": {
+      "title": "TeaRoutine",
+      "description": "A user-defined protocol schedule and reminder item.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teaName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "preferredTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "reminderEnabled": {
+          "type": "boolean"
+        },
+        "reminderNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "daysOfWeek": {
+          "type": "array",
+          "description": "Selected days of the week (1 to 7)."
+        },
+        "cupsPlanned": {
+          "type": "number",
+          "description": "Planned cups or sessions per occurrence (1 to 10)."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "teaId",
+        "teaName",
+        "preferredTime",
+        "reminderEnabled",
+        "reminderNote",
+        "daysOfWeek",
+        "cupsPlanned",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Marker document granting admin privileges to manage official catalog items.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/teas/{teaId}": {
+      "schema": { "$ref": "#/entities/Tea" },
+      "description": "Official read-only protocol collection containing all 30 recipes from the Vida Sin Várices document."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, personal cup target, and favourites."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/TeaLog" },
+      "description": "Private preparation and consumption records owned by a specific user."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/TeaRoutine" },
+      "description": "Private flexible routine items and personal reminders owned by a specific user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role marker collection (no client writes)."
+    }
+  }
+}

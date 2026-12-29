@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'insolutionontime@gmail.com'
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidTea(data) {
+      return data.keys().hasAll([
+          'id', 'recipeNumber', 'name', 'category',
+          'isOfficial', 'caffeineStatus', 'method'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'recipeNumber', 'name', 'subtitle', 'section', 'category',
+          'isOfficial', 'caffeineStatus',
+          'preparationTime', 'waterQuantity', 'brewingTime',
+          'recommendedUse', 'method', 'whyIncluded', 'caution',
+          'sourcePageRange', 'ingredients'
+        ]) &&
+        isValidId(data.id) &&
+        data.recipeNumber is string && data.recipeNumber.size() >= 2 && data.recipeNumber.size() <= 8 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240)) &&
+        (!('section' in data) || (data.section in [
+          'Teas and Infusions',
+          'Juices and Shots',
+          'Baths and Soaks',
+          'Homemade Gels and Balms',
+          'Foods and Functional Recipes',
+          'Self-Massage and Exercises'
+        ])) &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        data.isOfficial is bool &&
+        data.caffeineStatus in ['Caffeine-free', 'Contains caffeine', 'Not specified'] &&
+        (!('preparationTime' in data) || (data.preparationTime is string && data.preparationTime.size() <= 60)) &&
+        (!('waterQuantity' in data) || (data.waterQuantity is string && data.waterQuantity.size() <= 100)) &&
+        (!('brewingTime' in data) || (data.brewingTime is string && data.brewingTime.size() <= 120)) &&
+        (!('recommendedUse' in data) || (data.recommendedUse is string && data.recommendedUse.size() <= 200)) &&
+        data.method is string && data.method.size() >= 2 && data.method.size() <= 1200 &&
+        (!('whyIncluded' in data) || (data.whyIncluded is string && data.whyIncluded.size() <= 600)) &&
+        (!('caution' in data) || (data.caution is string && data.caution.size() <= 600)) &&
+        (!('sourcePageRange' in data) || (data.sourcePageRange is string && data.sourcePageRange.size() <= 40)) &&
+        (!('ingredients' in data) || (
+          data.ingredients is list &&
+          data.ingredients.size() <= 15 &&
+          (data.ingredients.size() == 0 || data.ingredients[0] is string)
+        ));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'dailyTarget',
+          'favoriteTeaIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'dailyTarget',
+          'favoriteTeaIds', 'protocolStartDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.dailyTarget is number && data.dailyTarget >= 1 && data.dailyTarget <= 20 &&
+        data.favoriteTeaIds is list && data.favoriteTeaIds.size() <= 40 &&
+        (data.favoriteTeaIds.size() == 0 || data.favoriteTeaIds[0] is string) &&
+        (!('protocolStartDate' in data) || (
+          data.protocolStartDate is string &&
+          data.protocolStartDate.size() == 10 &&
+          data.protocolStartDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        )) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeaLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'teaId', 'teaName', 'isOtherTea', 'category',
+          'date', 'time', 'cups', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'teaId', 'teaName', 'isOtherTea', 'category',
+          'date', 'time', 'cups', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.teaId) &&
+        data.teaName is string && data.teaName.size() >= 1 && data.teaName.size() <= 120 &&
+        data.isOtherTea is bool &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.time is string && data.time.size() == 5 && data.time.matches('^\\d{2}:\\d{2}$') &&
+        data.cups is number && data.cups >= 0.5 && data.cups <= 20 &&
+        data.status in ['prepared', 'consumed'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeaRoutine(data) {
+      return data.keys().hasAll([
+          'ownerId', 'teaId', 'teaName', 'preferredTime', 'reminderEnabled',
+          'reminderNote', 'daysOfWeek', 'cupsPlanned', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'teaId', 'teaName', 'preferredTime', 'reminderEnabled',
+          'reminderNote', 'daysOfWeek', 'cupsPlanned', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.teaId) &&
+        data.teaName is string && data.teaName.size() >= 1 && data.teaName.size() <= 120 &&
+        data.preferredTime is string && data.preferredTime.size() == 5 && data.preferredTime.matches('^\\d{2}:\\d{2}$') &&
+        data.reminderEnabled is bool &&
+        data.reminderNote is string && data.reminderNote.size() <= 200 &&
+        data.daysOfWeek is list && data.daysOfWeek.size() >= 1 && data.daysOfWeek.size() <= 7 &&
+        data.daysOfWeek.hasOnly(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) &&
+        data.cupsPlanned is number && data.cupsPlanned >= 1 && data.cupsPlanned <= 10 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Health check doc (read-only) ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Official Protocol Recipe Catalog (read-only for users, admin-managed) ---
+    match /teas/{teaId} {
+      allow get: if isValidId(teaId) && existing().isOfficial == true;
+      allow list: if resource.data.isOfficial == true;
+      allow create: if isAdmin() && isValidId(teaId) && isValidTea(incoming());
+      allow update: if isAdmin() && isValidId(teaId) && isValidTea(incoming());
+      allow delete: if isAdmin() && isValidId(teaId);
+    }
+
+    // --- Admin Marker Docs (no client writes) ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // --- Private User Profiles (strict PII isolation) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        (
+          (
+            request.auth.uid == userId &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'dailyTarget', 'favoriteTeaIds',
+              'protocolStartDate', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- User Logs Subcollection ---
+      match /logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          request.auth.uid == userId &&
+          isValidTeaLog(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          request.auth.uid == userId &&
+          isValidTeaLog(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teaId', 'teaName', 'isOtherTea', 'category',
+            'date', 'time', 'cups', 'status', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          request.auth.uid == userId &&
+          existing().ownerId == request.auth.uid;
+      }
+
+      // --- User Personal Routines Subcollection ---
+      match /routines/{routineId} {
+        allow get: if isValidId(userId) && isValidId(routineId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(routineId) &&
+          request.auth.uid == userId &&
+          isValidTeaRoutine(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(routineId) &&
+          request.auth.uid == userId &&
+          isValidTeaRoutine(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teaId', 'teaName', 'preferredTime', 'reminderEnabled',
+            'reminderNote', 'daysOfWeek', 'cupsPlanned', 'active', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(routineId) &&
+          request.auth.uid == userId &&
+          existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

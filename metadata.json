@@ -1,0 +1,6 @@
+{
+  "name": "Vida Sin Várices Tea Tracker",
+  "description": "A botanical tea companion to discover, prepare, track, and review the teas and infusions from the Vida Sin Várices protocol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
